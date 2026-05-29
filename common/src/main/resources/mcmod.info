@@ -1,0 +1,15 @@
+[
+{
+  "modid": "yes_steve_model",
+  "name": "Legacy Fox Model Loader",
+  "description": "Legacy Fox Model Loader - 绯绯狐模型加载：经典版 - Player Model Replacement for Minecraft 1.12.2",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "url": "https://github.com/OpenYSMDev/OpenYSM",
+  "authorList": ["Micaftic"],
+  "credits": "Based on Yes Steve Model",
+  "logoFile": "yesstevemodel.png",
+  "screenshots": [],
+  "dependencies": []
+}
+]

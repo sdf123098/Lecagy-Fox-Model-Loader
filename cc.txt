@@ -1,0 +1,225 @@
+ 默认模型没有渲染
+
+  Read 3 files (ctrl+o to expand)
+
+● 问题分析：之前的 captureModelViewMatrix 静默失败导致矩阵无效，模型无法渲染。让我看看完整的渲染流程。
+
+  Read 1 file (ctrl+o to expand)
+
+● 核心问题：captureModelViewMatrix 的 try-catch 吞掉了异常，导致矩阵无效，模型无法渲染。需要正确处理
+  GL 矩阵获取。
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\geckolib3\geo\GeoReplacedE
+        ntityRenderer.java)
+  ⎿  Added 2 lines, removed 2 lines
+      45
+      46      private IRenderCycle currentModelRenderCycle = EModelRenderCycle.INITIAL;
+      47
+      48 -    private static final FloatBuffer TEMP_MATRIX_BUFFER = BufferUtils.createFloatBuff
+         -er(16);
+      49 -    private static final float[] TEMP_MATRIX_ARRAY = new float[16];
+      48 +    private static final ThreadLocal<FloatBuffer> TEMP_MATRIX_BUFFER = ThreadLocal.wi
+         +thInitial(() -> BufferUtils.createFloatBuffer(16));
+      49 +    private static final ThreadLocal<float[]> TEMP_MATRIX_ARRAY = ThreadLocal.withIni
+         +tial(() -> new float[16]);
+      50
+      51      public GeoReplacedEntityRenderer(RenderManager renderManager) {
+      52          super(renderManager, new ModelPlayer(0.0f, true), 0.5f);
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\geckolib3\geo\GeoReplacedE
+        ntityRenderer.java)
+  ⎿  Added 8 lines, removed 10 lines
+      227       * Captures the current GL modelview matrix into the given Matrix4f.
+      228       */
+      229      private static void captureModelViewMatrix(Matrix4f dest) {
+      230 -        try {
+      231 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).clear();
+      232 -            GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, TEMP_MATRIX_BUFFER);
+      233 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).flip();
+      234 -            if (TEMP_MATRIX_BUFFER.remaining() >= 16) {
+      235 -                TEMP_MATRIX_BUFFER.get(TEMP_MATRIX_ARRAY);
+      236 -                dest.load(TEMP_MATRIX_ARRAY);
+      237 -            }
+      238 -        } catch (Exception e) {
+      239 -            // GL context may not be available in GUI
+      230 +        FloatBuffer buffer = TEMP_MATRIX_BUFFER.get();
+      231 +        float[] array = TEMP_MATRIX_ARRAY.get();
+      232 +        ((java.nio.Buffer) buffer).clear();
+      233 +        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, buffer);
+      234 +        ((java.nio.Buffer) buffer).flip();
+      235 +        if (buffer.remaining() >= 16) {
+      236 +            buffer.get(array);
+      237 +            dest.load(array);
+      238          }
+      239      }
+      240
+
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\geckolib3\geo\GeoEntityRen
+        derer.java)
+  ⎿  Added 2 lines, removed 2 lines
+      27
+      28      private IRenderCycle renderState;
+      29
+      30 -    private static final FloatBuffer TEMP_MATRIX_BUFFER = BufferUtils.createFloatBuff
+         -er(16);
+      31 -    private static final float[] TEMP_MATRIX_ARRAY = new float[16];
+      30 +    private static final ThreadLocal<FloatBuffer> TEMP_MATRIX_BUFFER = ThreadLocal.wi
+         +thInitial(() -> BufferUtils.createFloatBuffer(16));
+      31 +    private static final ThreadLocal<float[]> TEMP_MATRIX_ARRAY = ThreadLocal.withIni
+         +tial(() -> new float[16]);
+      32
+      33      public GeoEntityRenderer(RenderManager renderManager) {
+      34          super(renderManager);
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\geckolib3\geo\GeoEntityRen
+        derer.java)
+  ⎿  Added 8 lines, removed 10 lines
+       96       * Captures the current GL modelview matrix into the given Matrix4f.
+       97       */
+       98      private static void captureModelViewMatrix(Matrix4f dest) {
+       99 -        try {
+      100 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).clear();
+      101 -            GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, TEMP_MATRIX_BUFFER);
+      102 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).flip();
+      103 -            if (TEMP_MATRIX_BUFFER.remaining() >= 16) {
+      104 -                TEMP_MATRIX_BUFFER.get(TEMP_MATRIX_ARRAY);
+      105 -                dest.load(TEMP_MATRIX_ARRAY);
+      106 -            }
+      107 -        } catch (Exception e) {
+      108 -            // GL context may not be available in GUI
+       99 +        FloatBuffer buffer = TEMP_MATRIX_BUFFER.get();
+      100 +        float[] array = TEMP_MATRIX_ARRAY.get();
+      101 +        ((java.nio.Buffer) buffer).clear();
+      102 +        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, buffer);
+      103 +        ((java.nio.Buffer) buffer).flip();
+      104 +        if (buffer.remaining() >= 16) {
+      105 +            buffer.get(array);
+      106 +            dest.load(array);
+      107          }
+      108      }
+      109  }
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\client\renderer\AbstractPr
+        ojectileRenderer.java)
+      109  }
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\client\renderer\AbstractProjectileRenderer.java)
+  ⎿  Added 2 lines, removed 2 lines
+      30
+      31      private IRenderCycle renderState;
+      32
+      33 -    private static final FloatBuffer TEMP_MATRIX_BUFFER = BufferUtils.createFloatBuffer(16);
+      34 -    private static final float[] TEMP_MATRIX_ARRAY = new float[16];
+      33 +    private static final ThreadLocal<FloatBuffer> TEMP_MATRIX_BUFFER = ThreadLocal.withInitial(() -> BufferUtils.createFloatBuffer(16));
+      34 +    private static final ThreadLocal<float[]> TEMP_MATRIX_ARRAY = ThreadLocal.withInitial(() -> new float[16]);
+      35
+      36      public AbstractProjectileRenderer(RenderManager renderManager) {
+      37          super(renderManager);
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\client\renderer\AbstractProjectileRenderer.java)
+  ⎿  Added 8 lines, removed 10 lines
+       96      }
+       97
+       98      private static void captureModelViewMatrix(Matrix4f dest) {
+       99 -        try {
+      100 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).clear();
+      101 -            GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, TEMP_MATRIX_BUFFER);
+      102 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).flip();
+      103 -            if (TEMP_MATRIX_BUFFER.remaining() >= 16) {
+      104 -                TEMP_MATRIX_BUFFER.get(TEMP_MATRIX_ARRAY);
+      105 -                dest.load(TEMP_MATRIX_ARRAY);
+      106 -            }
+      107 -        } catch (Exception e) {
+      108 -            // GL context may not be available in GUI
+       99 +        FloatBuffer buffer = TEMP_MATRIX_BUFFER.get();
+      100 +        float[] array = TEMP_MATRIX_ARRAY.get();
+      101 +        ((java.nio.Buffer) buffer).clear();
+      102 +        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, buffer);
+      103 +        ((java.nio.Buffer) buffer).flip();
+      104 +        if (buffer.remaining() >= 16) {
+      105 +            buffer.get(array);
+      106 +            dest.load(array);
+      107          }
+      108      }
+      109  }
+
+      109  }
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\client\renderer\AbstractProjectileRenderer.j
+        ava)
+  ⎿  Added 2 lines, removed 2 lines
+      30
+      31      private IRenderCycle renderState;
+      32
+      33 -    private static final FloatBuffer TEMP_MATRIX_BUFFER = BufferUtils.createFloatBuffer(16);
+      34 -    private static final float[] TEMP_MATRIX_ARRAY = new float[16];
+      33 +    private static final ThreadLocal<FloatBuffer> TEMP_MATRIX_BUFFER = ThreadLocal.withInitial(() -> Bu
+         +fferUtils.createFloatBuffer(16));
+      34 +    private static final ThreadLocal<float[]> TEMP_MATRIX_ARRAY = ThreadLocal.withInitial(() -> new flo
+         +at[16]);
+      35
+      36      public AbstractProjectileRenderer(RenderManager renderManager) {
+      37          super(renderManager);
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\client\renderer\AbstractProjectileRenderer.j
+        ava)
+  ⎿  Added 8 lines, removed 10 lines
+       96      }
+       97
+       98      private static void captureModelViewMatrix(Matrix4f dest) {
+       99 -        try {
+      100 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).clear();
+      101 -            GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, TEMP_MATRIX_BUFFER);
+      102 -            ((java.nio.Buffer) TEMP_MATRIX_BUFFER).flip();
+      103 -            if (TEMP_MATRIX_BUFFER.remaining() >= 16) {
+      104 -                TEMP_MATRIX_BUFFER.get(TEMP_MATRIX_ARRAY);
+      105 -                dest.load(TEMP_MATRIX_ARRAY);
+      106 -            }
+      107 -        } catch (Exception e) {
+      108 -            // GL context may not be available in GUI
+       99 +        FloatBuffer buffer = TEMP_MATRIX_BUFFER.get();
+      100 +        float[] array = TEMP_MATRIX_ARRAY.get();
+      101 +        ((java.nio.Buffer) buffer).clear();
+      102 +        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, buffer);
+      103 +        ((java.nio.Buffer) buffer).flip();
+      104 +        if (buffer.remaining() >= 16) {
+      105 +            buffer.get(array);
+      106 +            dest.load(array);
+      107          }
+      108      }
+      109  }
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(D:\OYSM\oysm-1.12.2\common\src\main\java\com\elfmcys\yesstevemodel\geckolib3\geo\NativeModelRenderer.java)
+  ⎿  Added 4 lines, removed 4 lines
+      15
+      16  public class NativeModelRenderer {
+      17
+      18 -    private static final FloatBuffer MODELVIEW_BUFFER = BufferUtils.createFloatBuffer(16);
+      19 -    private static final FloatBuffer PROJECTION_BUFFER = BufferUtils.createFloatBuffer(16);
+      20 -    private static final float[] MODELVIEW_ARRAY = new float[16];
+      21 -    private static final float[] PROJECTION_ARRAY = new float[16];
+      18 +    private static final ThreadLocal<FloatBuffer> MODELVIEW_BUFFER = ThreadLocal.withInitial(() -> Buff
+         +erUtils.createFloatBuffer(16));
+      19 +    private static final ThreadLocal<FloatBuffer> PROJECTION_BUFFER = ThreadLocal.withInitial(() -> Buf
+         +ferUtils.createFloatBuffer(16));
+      20 +    private static final ThreadLocal<float[]> MODELVIEW_ARRAY = ThreadLocal.withInitial(() -> new float
+         +[16]);
+      21 +    private static final ThreadLocal<float[]> PROJECTION_ARRAY = ThreadLocal.withInitial(() -> new floa
+         +t[16]);
+      22
+      23      /**
+      24       * Renders the mesh by submitting vertices to the given BufferBuilder.
+
+❯ /btw
+  ⎿  Usage: /btw &lt;your question&gt;
+  ⎿  Interrupted · What should Claude do instead?

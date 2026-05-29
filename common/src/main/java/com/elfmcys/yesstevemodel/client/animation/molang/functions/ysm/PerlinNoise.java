@@ -1,0 +1,31 @@
+package com.elfmcys.yesstevemodel.client.animation.molang.functions.ysm;
+
+import com.elfmcys.yesstevemodel.geckolib3.core.molang.context.IContext;
+import com.elfmcys.yesstevemodel.geckolib3.core.molang.funciton.entity.EntityFunction;
+import com.elfmcys.yesstevemodel.molang.runtime.ExecutionContext;
+import net.minecraft.entity.Entity;
+// STBPerlin not available in LWJGL 2 - using simple noise implementation
+
+public class PerlinNoise extends EntityFunction {
+    @Override
+    public Object eval(ExecutionContext<IContext<Entity>> context, ArgumentCollection arguments) {
+        int seed = arguments.getAsInt(context, 0);
+        float x = arguments.getAsFloat(context, 1);
+        float y = 0.0f;
+        float z = 0.0f;
+        int size = arguments.size();
+        if (size > 2) {
+            y = arguments.getAsFloat(context, 2);
+        }
+        if (size > 3) {
+            z = arguments.getAsFloat(context, 3);
+        }
+        // Simple noise approximation for 1.12.2 (LWJGL 2 has no STBPerlin)
+        return (double) Math.sin(x * seed + y * seed * 2 + z * seed * 3) * 0.5;
+    }
+
+    @Override
+    public boolean validateArgumentSize(int size) {
+        return size >= 2;
+    }
+}

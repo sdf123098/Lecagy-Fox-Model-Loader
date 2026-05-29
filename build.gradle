@@ -1,0 +1,85 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://jitpack.io' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath group: 'net.minecraftforge.gradle', name: 'ForgeGradle', version: '6.0.+', changing: true
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle'
+
+allprojects {
+    repositories {
+        maven { url = 'https://jitpack.io' }
+    }
+}
+
+group = rootProject.maven_group
+version = rootProject.mod_version
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+    // runDir = "run"
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+        }
+        server {
+            workingDirectory project.file('run')
+        }
+    }
+}
+
+sourceSets.main {
+    java.srcDir 'common/src/main/java'
+    java.srcDir 'forge/src/main/java'
+    resources.srcDir 'common/src/main/resources'
+    resources.srcDir 'forge/src/main/resources'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'mcversion', rootProject.minecraft_version
+
+    filesMatching('mcmod.info') {
+        expand(
+                version: project.version,
+                mcversion: rootProject.minecraft_version
+        )
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+    compileOnly 'org.jetbrains:annotations:24.0.0'
+    compileOnly 'com.github.TartaricAlkaline:ImageStream:-SNAPSHOT'
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xlint:none', '-nowarn', '-Xmaxerrs', '10000'])
+}
+
+jar {
+    archiveBaseName = 'legacyFML'
+    manifest {
+        attributes([
+            'Specification-Title': 'openysm',
+            'Specification-Vendor': 'OpenYSM',
+            'Specification-Version': '1',
+            'Implementation-Title': project.name,
+            'Implementation-Version': "${version}",
+            'Implementation-Vendor': 'OpenYSM',
+            'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+        ])
+    }
+}

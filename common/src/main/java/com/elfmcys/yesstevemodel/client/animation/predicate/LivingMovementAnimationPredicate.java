@@ -1,0 +1,82 @@
+package com.elfmcys.yesstevemodel.client.animation.predicate;
+
+import com.elfmcys.yesstevemodel.client.animation.IAnimationPredicate;
+import com.elfmcys.yesstevemodel.client.animation.condition.ConditionManager;
+import com.elfmcys.yesstevemodel.client.animation.condition.ConditionChair;
+import com.elfmcys.yesstevemodel.client.entity.LivingAnimatable;
+import com.elfmcys.yesstevemodel.geckolib3.core.builder.ILoopType;
+import com.elfmcys.yesstevemodel.geckolib3.core.event.predicate.AnimationEvent;
+import com.elfmcys.yesstevemodel.geckolib3.core.enums.PlayState;
+import com.elfmcys.yesstevemodel.client.entity.IPreviewAnimatable;
+import com.elfmcys.yesstevemodel.molang.runtime.ExpressionEvaluator;
+import com.elfmcys.yesstevemodel.client.animation.condition.ConditionVehicle;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.item.EntityBoat;
+import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+
+public class LivingMovementAnimationPredicate implements IAnimationPredicate<LivingAnimatable<?>> {
+    @Override
+    public PlayState predicate(AnimationEvent<LivingAnimatable<?>> event, ExpressionEvaluator<?> evaluator) {
+        PlayState result = renderRidingAnimation(event);
+        return result != null ? result : PlayState.STOP;
+    }
+
+    @Nullable
+    public PlayState renderRidingAnimation(AnimationEvent<LivingAnimatable<?>> event) {
+        Entity vehicle;
+        ConditionChair conditionChair;
+        EntityLivingBase livingEntity = event.getAnimatable().getEntity();
+        if (livingEntity == null || (event.getAnimatable() instanceof IPreviewAnimatable) || (vehicle = livingEntity.getRidingEntity()) == null || vehicle.isDead) {
+            return null;
+        }
+        // TODO: Compat removed - no 1.12.2 version (SWEMCompat)
+//        String str = SWEMCompat.getHorseGaitName(livingEntity);
+//        if (StringUtils.isNoneBlank(str)) {
+//            return IAnimationPredicate.playAnimationWithLoop(event, str, ILoopType.EDefaultLoopTypes.LOOP);
+//        }
+        ConditionManager conditionManager = event.getAnimatable().getModelConfig();
+        // TODO: Compat removed - no 1.12.2 version (TouhouLittleMaidCompat)
+        conditionChair = conditionManager.getChair();
+        if (conditionChair != null) {
+            String str2 = conditionChair.doTest(livingEntity);
+            if (StringUtils.isNoneBlank(str2)) {
+                return IAnimationPredicate.playAnimationWithLoop(event, str2, ILoopType.EDefaultLoopTypes.LOOP);
+            }
+        }
+        ConditionVehicle conditionVehicle = conditionManager.getVehicle();
+        if (conditionVehicle != null) {
+            String str3 = conditionVehicle.doTest(livingEntity);
+            if (StringUtils.isNoneBlank(str3)) {
+                return IAnimationPredicate.playAnimationWithLoop(event, str3, ILoopType.EDefaultLoopTypes.LOOP);
+            }
+        }
+        if (vehicle instanceof EntityPig) {
+            return IAnimationPredicate.playAnimationWithLoop(event, "ride_pig", ILoopType.EDefaultLoopTypes.LOOP);
+        }
+        // 1.12.2 没有 Saddleable 接口
+        // if (vehicle instanceof Saddleable) {
+        //     return IAnimationPredicate.playAnimationWithLoop(event, "ride", ILoopType.EDefaultLoopTypes.LOOP);
+        // }
+        if (vehicle instanceof EntityBoat) {
+            return IAnimationPredicate.playAnimationWithLoop(event, "boat", ILoopType.EDefaultLoopTypes.LOOP);
+        }
+        // TODO: Compat removed - no 1.12.2 version (CarryOnCompat, TouhouLittleMaidCompat)
+//        boolean z = (livingEntity instanceof Player) && CarryOnCompat.isPlayerCarrying((Player) livingEntity);
+//        boolean z2 = TouhouLittleMaidCompat.isMaidEntity(livingEntity) && (livingEntity.getVehicle() instanceof Player);
+//        if (z || z2) {
+//            return IAnimationPredicate.playAnimationWithLoop(event, "carryon:princess", ILoopType.EDefaultLoopTypes.LOOP);
+//        }
+//        PlayState playState = TouhouLittleMaidCompat.handleMaidInteraction(event, livingEntity, vehicle);
+//        if (playState != null) {
+//            return playState;
+//        }
+        return IAnimationPredicate.playAnimationWithLoop(event, "sit", ILoopType.EDefaultLoopTypes.LOOP);
+    }
+}
